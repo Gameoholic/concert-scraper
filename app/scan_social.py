@@ -143,17 +143,32 @@ class Apify:
         status = str(getattr(run.status, "value", run.status))
         items = list(self.client.dataset(run.default_dataset_id).iterate_items())
         if status not in ("SUCCEEDED",) and not items:
-            raise ApifyRunError(f"{actor}: run {status.lower()} {run.status_message or ''}".strip(),
-                                transient=status.upper().replace("_", "-") == "TIMED-OUT")
+            raise run_error(status, run.status_message or "")
         return items, usd
 
 
-class ApifyRunError(RuntimeError):
-    """An actor run that ended without results. A timed-out run is worth another try; a failed one isn't."""
+UPSTREAM_WAIT = 30.0          # seconds before trying a run again whose scraper said its upstream was down
 
-    def __init__(self, message: str, transient: bool = False) -> None:
+
+def run_error(status: str, message: str) -> "ApifyRunError":
+    """A run that ended without results. Worth another try when it timed out, or when the scraper says the
+    trouble is on its side and passing ("Upstream Twitter search service temporarily unavailable"): those
+    get a longer wait, since the outage lasts more than a few seconds."""
+    text = f"run {status.lower()}: {message}".strip().rstrip(":")
+    if status.upper().replace("_", "-") == "TIMED-OUT":
+        return ApifyRunError(text, transient=True)
+    from .retry import TRANSIENT_WORDS
+    upstream = any(w in message.lower() for w in TRANSIENT_WORDS + ("upstream", "try again"))
+    return ApifyRunError(text, transient=upstream, retry_after=UPSTREAM_WAIT if upstream else None)
+
+
+class ApifyRunError(RuntimeError):
+    """An actor run that ended without results (see run_error for which are worth another try)."""
+
+    def __init__(self, message: str, transient: bool = False, retry_after: float | None = None) -> None:
         super().__init__(message)
         self.transient = transient
+        self.retry_after = retry_after
 
 
 # ---------------------------------------------------------------- X

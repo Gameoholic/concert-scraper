@@ -21,6 +21,19 @@ def test_what_is_worth_another_try():
     assert retry.delays(3) == (3.0, 9.0, 27.0) and retry.delays(0) == ()
 
 
+def test_a_scraper_whose_upstream_is_down_is_tried_again_after_a_longer_wait():
+    from app.scan_social import UPSTREAM_WAIT, run_error
+    down = run_error("FAILED", "Upstream Twitter search service temporarily unavailable; aborted")
+    assert retry.transient(down) and down.retry_after == UPSTREAM_WAIT
+    assert str(down) == "run failed: Upstream Twitter search service temporarily unavailable; aborted"
+    assert retry.transient(run_error("TIMED-OUT", "")) and str(run_error("TIMED-OUT", "")) == "run timed-out"
+    assert not retry.transient(run_error("FAILED", "Input is not valid: searchTerms"))
+    waits = []
+    with pytest.raises(ApifyRunError):
+        retry.call(lambda: (_ for _ in ()).throw(down), (3.0, 9.0), sleep=waits.append)
+    assert waits == [UPSTREAM_WAIT, UPSTREAM_WAIT]
+
+
 def test_call_retries_with_backoff_then_gives_up():
     waits, calls = [], []
 

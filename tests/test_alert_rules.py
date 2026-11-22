@@ -133,6 +133,17 @@ def test_finished_notice_says_x_is_fine(settings, conn):
     assert not alerts.finished_pings(conn, run_id)
 
 
+def test_the_same_error_for_many_x_accounts_is_said_once(settings, conn):
+    for name, handle in (("Ado", "ado1024imokenp"), ("Eve", "oO0Eve0Oo"), ("LiSA", "LiSA_OLiVE")):
+        add(conn, name, f"x.com/{handle}")
+    run_id, _ = scan(settings, conn, FakeApify(fail_x=True), FakeClassifier({}))
+    lines = alerts.finished_text(conn, run_id).split("\n")
+    assert "❗ 𝕏 X: 3 of 3 accounts failed" in lines and "3 errors: 3 X accounts" in lines
+    i = next(i for i, l in enumerate(lines) if l.startswith("• 𝕏 X · 3 X accounts: Apify X scraper: actor exploded"))
+    assert sorted(lines[i + 1].strip().split(", ")) == ["@LiSA_OLiVE", "@ado1024imokenp", "@oO0Eve0Oo"]
+    assert sum(l.startswith("• ") for l in lines) == 1
+
+
 def test_notify_pings_when_asked(settings):
     client = OkClient()
     alerts.notify(settings, "❗ X failed", client, ping=True)

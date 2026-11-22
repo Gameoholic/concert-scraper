@@ -452,16 +452,35 @@ def error_lines(conn: sqlite3.Connection, run_id: int, run_errors: str) -> list[
     by_kind = [plural(sum(1 for e in errs if e.kind == k), *COUNT_WORDS[k])
                for k in SOURCE_ORDER + ["other"] if any(e.kind == k for e in errs)]
     lines.append(f"{plural(len(errs), 'error')}: {', '.join(by_kind)}")
-    room = max(MAX_ERROR_LINES, len(x_bad))
-    for e in errs[:room]:
+    groups = group_errors(errs)
+    room = max(MAX_ERROR_LINES, sum(1 for g in groups if g[0].kind == "x"))
+    for g in groups[:room]:
+        e = g[0]
         if e.kind == "other":
             lines.append(f"• {e.error[:200]}")
-        else:
+        elif len(g) == 1:
             who = " · ".join(b for b in (SOURCE_NAME.get(e.kind, e.kind), e.artist, e.source) if b)
-            lines.append(f"• {who}: {(e.error.splitlines() or [''])[0][:160]}")
-    if len(errs) > room:
-        lines.append(f"• +{len(errs) - room} more on the scan page")
+            lines.append(f"• {who}: {first_line(e.error)}")
+        else:            # the same error for many accounts (one Apify run covers several): say it once
+            lines.append(f"• {SOURCE_NAME.get(e.kind, e.kind)} · {plural(len(g), *COUNT_WORDS[e.kind])}: "
+                         f"{first_line(e.error)}\n  {', '.join(x.source or x.artist for x in g)}")
+    hidden = sum(len(g) for g in groups[room:])
+    if hidden:
+        lines.append(f"• +{hidden} more on the scan page")
     return lines
+
+
+def first_line(error: str) -> str:
+    return (error.splitlines() or [""])[0][:160]
+
+
+def group_errors(errs: list[SourceError]) -> list[list[SourceError]]:
+    """Errors of the same source kind with the same message, together, in first-seen order."""
+    groups: dict[tuple[str, str], list[SourceError]] = {}
+    for i, e in enumerate(errs):
+        key = (e.kind, first_line(e.error)) if e.kind != "other" else ("other", str(i))
+        groups.setdefault(key, []).append(e)
+    return list(groups.values())
 
 
 def finished_pings(conn: sqlite3.Connection, run_id: int) -> bool:
