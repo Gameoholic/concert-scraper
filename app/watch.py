@@ -343,7 +343,7 @@ class Scan:
                 self.fail(src, "Not scanned: APIFY_API_TOKEN is not set in .env")
                 self.progress.finish(f"src:{src.id}", "failed", error="APIFY_API_TOKEN is not set in .env")
             return
-        for kind, make in (("instagram", ig_jobs), ("x", x_jobs)):
+        for kind, make in (("instagram", ig_jobs), ("x", lambda hs, first: x_jobs(hs, first, self.started))):
             handles, first, by_handle = self.social_targets([s for s in sources if s.kind == kind])
             for h, srcs in by_handle.items():
                 self.owners[(kind, h)] = srcs

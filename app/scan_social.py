@@ -15,12 +15,15 @@ from . import retry
 
 log = logging.getLogger(__name__)
 
-X_ACTOR = "kaitoeasyapi/twitter-x-data-tweet-scraper-pay-per-result-cheapest"
+# apidojo's Tweet Scraper (2026-12-25): the kaitoeasyapi one it replaces was discontinued ("410 Gone"). It needs a
+# paid Apify plan (free: 10 tweets a run) and refuses since_time:, so searches use since:<date>. Free-plan X scrapers
+# were tried the same day and returned old or missing tweets: X serves logged-out readers its top posts, not latest.
+X_ACTOR = "apidojo/tweet-scraper"
 IG_ACTOR = "apify/instagram-post-scraper"
-# Each actor's default memory (from the Apify API, 2026-11-18); all runs at once must fit the plan's memory.
+# Each actor's default memory (from the Apify API); all runs at once must fit the plan's memory.
 ACTOR_MEMORY_GB = {X_ACTOR: 0.25, IG_ACTOR: 1.0}
-X_HANDLES_PER_QUERY = 8      # keeps each search query well under X's length limit
-X_ITEMS_PER_HANDLE = 40      # cap for a 12-hour window
+X_HANDLES_PER_QUERY = 8      # keeps each search query well under X's 512-character limit
+X_ITEMS_PER_HANDLE = 40      # cap per 12 hours of window; a longer gap (failed scans) gets a bigger cap
 X_ITEMS_FIRST_SCAN = 300     # cap per account for the look-back scan
 IG_POSTS_PER_PROFILE = 12
 IG_POSTS_FIRST_SCAN = 50
@@ -61,16 +64,25 @@ class JobResult:
     empty: int = 0            # Instagram profiles with nothing new
 
 
-def x_jobs(handles: dict[str, datetime], first_scan: set[str]) -> list[ApifyJob]:
+def x_jobs(handles: dict[str, datetime], first_scan: set[str], now: datetime | None = None) -> list[ApifyJob]:
     """handles: handle -> read posts newer than this. first_scan: handles getting the look-back."""
+    now = now or datetime.now(timezone.utc)
     jobs = []
     for batch in x_batches(handles, first_scan):
         since = min(handles[h] for h in batch)
         first = batch[0] in first_scan
-        cap = (X_ITEMS_FIRST_SCAN if first else X_ITEMS_PER_HANDLE) * len(batch)
+        cap = (X_ITEMS_FIRST_SCAN if first else x_cap_per_handle(since, now)) * len(batch)
         jobs.append(ApifyJob("x", batch, first, X_ACTOR,
-                             {"searchTerms": [x_query(batch, since)], "maxItems": cap, "queryType": "Latest"}, cap))
+                             {"searchTerms": [x_query(batch, since)], "maxItems": cap, "sort": "Latest"}, cap))
     return jobs
+
+
+def x_cap_per_handle(since: datetime, now: datetime) -> int:
+    """40 per 12 hours since the last good read (the search starts at midnight UTC of that day), so after days of
+    failed scans the next one still reads everything it missed; never more than the first scan's cap."""
+    start = datetime(since.year, since.month, since.day, tzinfo=since.tzinfo or timezone.utc)
+    halves = max(1, -(-int((now - start).total_seconds()) // (12 * 3600)))
+    return min(X_ITEMS_PER_HANDLE * halves, X_ITEMS_FIRST_SCAN)
 
 
 def ig_jobs(handles: dict[str, datetime], first_scan: set[str]) -> list[ApifyJob]:
@@ -180,7 +192,8 @@ def chunks(items: list, n: int) -> Iterable[list]:
 
 def x_query(handles: list[str], since: datetime) -> str:
     who = " OR ".join(f"from:{h}" for h in handles)
-    return f"({who}) since_time:{int(since.timestamp())} -filter:replies"
+    day = since.astimezone(timezone.utc) if since.tzinfo else since
+    return f"({who}) since:{day:%Y-%m-%d} -filter:replies"     # posts already stored are skipped by their id
 
 
 def parse_x_time(value: Any) -> str | None:

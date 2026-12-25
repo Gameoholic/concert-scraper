@@ -7,6 +7,7 @@ import pytest
 from app import alerts, db, store
 from app.classify import CallResult, ClassifyError, Extraction, ItemVerdict, Round, Show
 from app.config import Settings
+from app.scan_social import X_ACTOR
 from app.scan_web import FetchError, Page
 from app.sources import parse_paste
 from app.watch import Scan
@@ -57,7 +58,7 @@ class FakeApify:
 
     def run(self, actor, run_input, max_items):
         self.calls.append((actor, run_input))
-        if "twitter" in actor:
+        if actor == X_ACTOR:
             if self.fail_x:
                 raise RuntimeError("actor exploded")
             return self.tweets, 0.01
@@ -138,7 +139,7 @@ def test_full_scan_finds_merges_and_alerts_once(settings, conn):
 
     # X was asked for a look-back from:… query
     query = apify.calls[0][1]["searchTerms"][0]
-    assert "from:uverworld_dr2" in query and "since_time:" in query
+    assert "from:uverworld_dr2" in query and " since:20" in query and "since_time" not in query
 
     # one message per show; the first line is the phone notification: artist, date, city, fit, deadline
     assert [m.first_line for m in rep.messages] == [
@@ -163,7 +164,18 @@ def test_full_scan_finds_merges_and_alerts_once(settings, conn):
     # second scan: same posts and unchanged page -> nothing new read, nothing alerted again
     rep2 = scan(settings, conn, apify, clf, pages)
     assert rep2.posts_read == 0 and rep2.messages == []
-    assert "since_time:" in apify.calls[-1][1]["searchTerms"][0]
+    assert " since:20" in apify.calls[-1][1]["searchTerms"][0] and apify.calls[-1][1]["sort"] == "Latest"
+
+
+def test_after_days_of_failed_x_reads_the_next_read_reaches_back_far_enough():
+    from app.scan_social import X_ITEMS_FIRST_SCAN, X_ITEMS_PER_HANDLE, x_cap_per_handle, x_jobs
+    now = AT
+    assert x_cap_per_handle(now - timedelta(hours=6), now) <= X_ITEMS_PER_HANDLE * 3   # since: starts at midnight
+    assert x_cap_per_handle(now - timedelta(days=3), now) >= X_ITEMS_PER_HANDLE * 6
+    assert x_cap_per_handle(now - timedelta(days=30), now) == X_ITEMS_FIRST_SCAN
+    job = x_jobs({"a": now - timedelta(days=21), "b": now - timedelta(hours=6)}, set(), now)[0]
+    assert job.max_items == 2 * X_ITEMS_FIRST_SCAN and job.run_input["maxItems"] == job.max_items
+    assert f" since:{(now - timedelta(days=21)):%Y-%m-%d}" in job.run_input["searchTerms"][0]
 
 
 def test_new_round_and_deadline_alert_on_known_show(settings, conn):

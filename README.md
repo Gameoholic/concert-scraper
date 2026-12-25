@@ -96,10 +96,10 @@ Prices checked 2026-11-14:
 
 | What | Price |
 | --- | --- |
-| X: Apify [`kaitoeasyapi/twitter-x-data-tweet-scraper-pay-per-result-cheapest`](https://apify.com/kaitoeasyapi/twitter-x-data-tweet-scraper-pay-per-result-cheapest) | $0.25 per 1,000 tweets. A query with no new tweets still bills about 20 (filler rows). |
+| X: Apify [`apidojo/tweet-scraper`](https://apify.com/apidojo/tweet-scraper) (since 2026-12-25; the kaitoeasyapi actor used before was discontinued) | $0.40 per 1,000 tweets. **Needs a paid Apify plan:** on the free plan it returns at most 10 tweets a run. Free-plan X scrapers were tested the same day and returned old or missing tweets. |
 | Instagram: Apify [`apify/instagram-post-scraper`](https://apify.com/apify/instagram-post-scraper) | $2.70 per 1,000 posts on Apify's free plan ($1.70 "post" + $1.00 "post details"). A profile with nothing new still returns one placeholder row, and it's billed: 24 of them cost $0.059 on 2026-11-18. |
 | Claude Haiku 5.5 | $0.10 / $0.50 per million input / output tokens (prompts under 100K tokens). A flyer image is at most 4,784 tokens, so at most about $0.0005 per image. |
-| Apify free plan | Includes $5 of usage a month. **When it's used up, Apify stops running actors until next month; it doesn't bill extra.** |
+| Apify plan | Free: $5 of usage a month, and X doesn't work on it (above). Starter: $19 a month, including $19 of usage (apify.com/pricing, 2026-12-25). **When the included usage is used up, Apify stops running actors until next month** unless pay-as-you-go is on. |
 
 The app batches accounts: X is read with one `from:a OR from:b …` search per 8 accounts, Instagram with one run for all profiles, and website pages go to Claude only when their text changed.
 
