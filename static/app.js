@@ -199,6 +199,68 @@ if (trip) {
   });
 }
 
+// ---------- trip map: tap a city on a night to sleep there; shows re-mark live; Save writes the stays into the form
+const tmap = $("[data-tripmap]");
+if (tmap && trip) {
+  const days = $$("tr[data-day]", tmap);
+  const saved = new Map(days.map((r) => [r.dataset.day, r.dataset.night]));
+  const labels = {};
+  for (const b of $$("[data-pick]", tmap)) labels[b.closest("td").dataset.lane] = b.dataset.label;
+  const bar = $("[data-tm-draft]", tmap);
+
+  const paint = (row) => {
+    const night = row.dataset.night;
+    if (!night) return;                                   // the day you fly home: nothing to re-mark
+    for (const td of $$("td[data-lane]", row)) {
+      td.classList.toggle("tm-stay", td.dataset.lane === night);
+      for (const chip of $$(".tm-chip", td)) {
+        const fits = chip.dataset.areas.split(" ").includes(night);
+        chip.classList.toggle("fit-fits", fits);
+        chip.classList.toggle("fit-detour", !fits);
+      }
+    }
+  };
+  const update = () => {
+    const moved = days.filter((r) => r.dataset.night !== saved.get(r.dataset.day)).length;
+    bar.hidden = !moved;
+    $("[data-tm-draft-text]", bar).textContent = `${moved} night${moved === 1 ? "" : "s"} moved · not saved`;
+  };
+
+  tmap.addEventListener("click", (e) => {
+    const pick = e.target.closest("[data-pick]");
+    if (!pick) return;
+    const row = pick.closest("tr");
+    row.dataset.night = pick.closest("td").dataset.lane;
+    paint(row);
+    update();
+  });
+  $("[data-tm-reset]", bar).addEventListener("click", () => {
+    for (const r of days) { r.dataset.night = saved.get(r.dataset.day); paint(r); }
+    update();
+  });
+  $("[data-tm-save]", bar).addEventListener("click", () => {
+    // consecutive nights in one city make one stay; it ends the morning after its last night
+    const stays = [];
+    days.forEach((r, i) => {
+      const night = r.dataset.night;
+      if (!night) return;
+      const last = stays[stays.length - 1];
+      if (last && last.key === night && last.end === r.dataset.day) last.end = days[i + 1].dataset.day;
+      else stays.push({ key: night, start: r.dataset.day, end: days[i + 1].dataset.day });
+    });
+    const rows = $("[data-trip-rows]", trip);
+    const tpl = $("[data-trip-template]", trip);
+    rows.replaceChildren(...stays.map((s) => {
+      const row = tpl.content.firstElementChild.cloneNode(true);
+      $("input[name=start]", row).value = s.start;
+      $("input[name=end]", row).value = s.end;
+      $("input[name=city]", row).value = labels[s.key] || s.key;
+      return row;
+    }));
+    trip.requestSubmit();
+  });
+}
+
 // ---------- Discord alert settings: live preview of the settings in the form (not saved until Save)
 const alertForm = $("[data-alert-form]");
 if (alertForm) {

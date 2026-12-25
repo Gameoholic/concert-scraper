@@ -477,6 +477,65 @@ body.page-login { padding-bottom: 0; }
 .trip-row .icon-btn { width: 40px; height: 40px; }
 .trip-actions { display: flex; gap: 10px; margin-top: 4px; }
 .trip-actions .btn-primary { flex: 1; }
+/* trip map: days × cities */
+.tripmap { padding: 14px 0 12px; display: flex; flex-direction: column; gap: 10px; }
+.tm-head { padding: 0 16px; display: flex; flex-direction: column; gap: 8px; }
+.tm-head p { margin: 0; line-height: 1.45; }
+.tm-legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tm-key { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 7px; font-size: 12.5px; font-weight: 700;
+  background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 3px 0 0 var(--accent); }
+.tm-scroll { overflow: auto; max-height: 72vh; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); overscroll-behavior: contain; }
+.tm { border-collapse: separate; border-spacing: 0; min-width: 100%; font-size: 13px; }
+.tm thead th {
+  position: sticky; top: 0; z-index: 3; background: var(--surface); padding: 8px 6px; text-align: left;
+  font-size: 12.5px; font-weight: 700; white-space: nowrap; border-bottom: 1px solid var(--line);
+}
+.tm .tm-lane-extra { color: var(--muted); font-weight: 600; }
+.tm .tm-day {
+  position: sticky; left: 0; z-index: 2; background: var(--surface); width: 48px; min-width: 48px; padding: 6px 4px 6px 12px;
+  text-align: left; vertical-align: top; font-weight: 500; border-right: 1px solid var(--line-soft);
+}
+.tm thead .tm-day { z-index: 4; }
+.tm tbody .tm-day { line-height: 1.15; }
+.tm-day b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+.tm-day .tm-m { display: block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+.tm-day .tm-w { display: block; font-size: 11px; color: var(--muted); }
+.tm-weekend .tm-day b, .tm-weekend .tm-day .tm-w { color: var(--accent-text); }
+.tm tbody tr > * { border-top: 1px solid var(--line-soft); }
+.tm tbody tr:first-child > * { border-top: 0; }
+.tm tr.tm-month > * { border-top: 2px solid var(--line); }
+.tm-cell {
+  position: relative; min-width: 104px; padding: 4px; vertical-align: top; height: 44px;
+}
+.tm-cell.tm-stay { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.tm-last .tm-cell { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--line-soft) 6px 7px); }
+.tm-pick {
+  position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; margin: 0; background: transparent;
+  cursor: pointer; z-index: 0; border-radius: 0;
+}
+.tm-pick:hover { background: var(--fill); }
+.tm-stay .tm-pick:hover { background: transparent; }
+.tm-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tm-chip {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 5px; max-width: 160px; min-height: 26px;
+  margin-bottom: 3px; padding: 2px 7px 2px 3px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  text-decoration: none; white-space: nowrap; overflow: hidden;
+}
+.tm-chip:last-child { margin-bottom: 0; }
+.tm-chip .badge { flex: none; }
+.tm-artist, .tm-city { overflow: hidden; text-overflow: ellipsis; }
+.tm-city { font-weight: 500; opacity: .8; }
+.tm-chip.tm-cancelled { text-decoration: line-through; opacity: .6; }
+.tm-draft {
+  position: sticky; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 5; margin: 0 12px;
+  display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 12px;
+  background: var(--pill-bg); color: var(--pill-fg); box-shadow: var(--shadow); font-size: 14px; font-weight: 600;
+}
+.tm-draft span { flex: 1; }
+.tm-draft .btn-quiet { color: inherit; opacity: .8; }
+.tm-foot { margin: 0; padding: 0 16px; line-height: 1.45; }
+@media (min-width: 960px) { .tm-draft { bottom: 16px; } }
+
 .rules { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .rules ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.45; }
 .rules .fit { margin-right: 6px; }

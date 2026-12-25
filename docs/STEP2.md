@@ -67,7 +67,7 @@ Later migrations (`app/db.py`): 4 records what alerts sent before "alerts from s
 ## Screens added
 
 - **Shows** (`/shows`): filter chips by fit; groups "ticket rounds open or coming, soonest deadline first", "by date", "date not announced". Each card: date, artist, title, venue/city, time, fit, rounds (state, window, results date, price, apply link), source links, Hide.
-- **Trip** (`/trip`): the stays, add/remove, saved as a whole; validation for overlaps and dates.
+- **Trip** (`/trip`): the stays, add/remove, saved as a whole; validation for overlaps and dates. Above them, the trip map (`app/plan.py`): a row per day, a column per city (the trip's cities, then the cities shows are in, busiest first, the rest under "Elsewhere"), the nights as a band and each show as a chip in the column of the stay city it counts as. Tapping a city on a night moves that night there, re-marks the shows in the browser, and Save posts the resulting stays through the same form.
 - **Scans** (`/scans`): scan everyone now, what's set up in `.env`, this month's cost, sources with errors, sources never scanned, recent scans. While a scan runs: what it's doing right now and for how long, elapsed time, a progress bar with time left, Apify and Claude cost so far, the three phases (read sources → Claude → alerts) with counts, every source and artist as a checklist (pending / running / done / failed / skipped, with posts, shows and errors inline), and a live log tail.
 - **Scan** (`/scans/<id>`): the same view for any recent scan, live or finished, plus "What this scan read" (collapsed) and Resume if it stopped partway.
 - **Artist**: "Scan now", the artist's shows, and per-source status.

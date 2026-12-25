@@ -6,6 +6,60 @@
   <p class="muted">Where you sleep each night. Every show is marked from this.</p>
 </div>
 
+{% if tripmap %}
+<section class="card tripmap" data-tripmap aria-labelledby="tm-title">
+  <div class="tm-head">
+    <h2 class="eyebrow" id="tm-title">Shows on your route</h2>
+    <p class="muted small">Each column is a city, each row a day; the blue band is where you sleep. Tap a city on any night to sleep there instead, and the shows re-mark as you go. Nothing changes until you save.</p>
+    <p class="tm-legend"><span class="fit fit-fits">Fits</span><span class="fit fit-detour">Detour</span><span class="tm-key">Where you sleep</span></p>
+  </div>
+  <div class="tm-scroll">
+    <table class="tm">
+      <thead>
+        <tr>
+          <th scope="col" class="tm-day"><span class="sr-only">Day</span></th>
+          {% for l in tripmap.lanes %}<th scope="col" class="tm-lane{% if not l.stay %} tm-lane-extra{% endif %}">{{ l.label }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in tripmap.days %}
+        <tr class="{{ 'tm-weekend' if d.weekend }}{{ ' tm-last' if d.night is none }}{{ ' tm-month' if d.day.day == 1 and not loop.first }}" data-day="{{ d.day.isoformat() }}" data-night="{{ d.night or '' }}">
+          <th scope="row" class="tm-day">
+            {%- if loop.first or d.day.day == 1 %}<span class="tm-m">{{ d.day.strftime("%b") }}</span>{% endif -%}
+            <b>{{ d.day.day }}</b><span class="tm-w">{{ "Fly" if d.night is none else d.day.strftime("%a") }}</span>
+          </th>
+          {% for l in tripmap.lanes %}
+          <td class="tm-cell{{ ' tm-stay' if d.night == l.key }}" data-lane="{{ l.key }}">
+            {%- if d.night is not none and l.key != "elsewhere" %}
+            <button type="button" class="tm-pick" data-pick data-label="{{ l.label }}" aria-label="Sleep in {{ l.label }} the night of {{ d.day.strftime('%b') }} {{ d.day.day }}"></button>
+            {%- endif %}
+            {%- for c in d.cells.get(l.key, []) %}{% set s = c.show %}
+            <a class="tm-chip fit-{{ s.fit }}{{ ' tm-cancelled' if s.cancelled }}" href="/shows#show-{{ s.id }}" data-areas="{{ c.areas | join(' ') }}"
+               title="{{ s.artist }} · {{ s.title }} · {{ s.place }}{{ ' · ' ~ s.time_note if s.time_note }}{{ ' · cancelled' if s.cancelled }}">
+              <span class="badge badge-sm tier-{{ s.tier | lower }}">{{ s.tier }}</span><span class="tm-artist">{{ s.artist }}</span>
+              {%- if l.key == "elsewhere" %}<span class="tm-city">{{ s.city or s.prefecture }}</span>{% endif %}
+            </a>
+            {%- endfor %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="tm-draft" data-tm-draft hidden>
+    <span data-tm-draft-text></span>
+    <button type="button" class="btn-quiet btn-sm" data-tm-reset>Undo</button>
+    <button type="button" class="btn-primary btn-sm" data-tm-save>Save trip</button>
+  </div>
+  <p class="muted small tm-foot">
+    {{ tripmap.shows }} show{{ "" if tripmap.shows == 1 else "s" }} during the trip.
+    {%- if tripmap.tba %} {{ tripmap.tba }} more with the date not announced yet: <a href="/shows?fit=tba">see them</a>.{% endif %}
+    Tap a show to open it.
+  </p>
+</section>
+{% endif %}
+
 <form class="card trip" method="post" action="/trip" data-trip>
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   <div class="trip-head" aria-hidden="true"><span>From</span><span>To (leave)</span><span>City</span><span></span></div>

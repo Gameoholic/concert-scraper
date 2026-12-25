@@ -84,6 +84,7 @@ def test_trip_edit_changes_fit(client, settings):
     seed_show(settings)
     r = client.get("/trip")
     assert r.status_code == 200 and 'value="Nagoya"' in r.text
+    assert "data-tripmap" in r.text and 'class="tm-chip fit-fits' in r.text and "UVERworld" in r.text
     # move to Osaka for the whole trip: the Yokohama show becomes a detour
     r = client.post("/trip", data={"start": ["2027-01-29"], "end": ["2027-02-28"], "city": ["Osaka"]})
     assert r.status_code == 200 and "Trip saved" in r.text

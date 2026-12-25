@@ -23,7 +23,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import alerts, db, fit, progress, store
+from . import alerts, db, fit, plan, progress, store
 from .alerts import fmt_when, round_line
 from .auth import SESSION_DAYS, Lockout, OriginCheck, fingerprint, password_ok
 from .config import ROOT, Settings
@@ -386,7 +386,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         segments = store.itinerary(conn)
         rows = [(s.start.isoformat(), s.end.isoformat(), s.city) for s in segments]
         return render(request, "trip.html", rows=rows, segments=segments, nav="trip",
-                      window=fit.watch_window(segments))
+                      window=fit.watch_window(segments), tripmap=plan.build(segments, store.load_shows(conn)))
 
     @app.post("/trip", dependencies=[Depends(require_login)])
     async def save_trip(request: Request, conn=Depends(get_conn)):
