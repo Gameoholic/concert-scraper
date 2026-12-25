@@ -10,8 +10,15 @@
 <section class="card tripmap" data-tripmap aria-labelledby="tm-title">
   <div class="tm-head">
     <h2 class="eyebrow" id="tm-title">Shows on your route</h2>
-    <p class="muted small">Each column is a city, each row a day; the blue band is where you sleep. Tap a city on any night to sleep there instead, and the shows re-mark as you go. Nothing changes until you save.</p>
-    <p class="tm-legend"><span class="fit fit-fits">Fits</span><span class="fit fit-detour">Detour</span><span class="tm-key">Where you sleep</span></p>
+    <p class="muted small">Each column is a city, each row a day; the blue band is where you sleep. Tap a city on any night to sleep there instead, and the shows re-mark as you go. Nothing changes until you save. Mouse wheel or pinch to zoom, drag to move around.</p>
+    <div class="tm-bar">
+      <p class="tm-legend"><span class="fit fit-fits">Fits</span><span class="fit fit-detour">Detour</span><span class="tm-key">Where you sleep</span></p>
+      <div class="tm-zoom" data-tm-zoom hidden>
+        <button type="button" class="icon-btn" data-zoom="out" aria-label="Zoom out">−</button>
+        <button type="button" class="icon-btn" data-zoom="in" aria-label="Zoom in">+</button>
+        <button type="button" class="btn-quiet btn-sm" data-zoom="fit">Whole trip</button>
+      </div>
+    </div>
   </div>
   <div class="tm-scroll">
     <table class="tm">

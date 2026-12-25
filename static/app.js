@@ -208,6 +208,78 @@ if (tmap && trip) {
   for (const b of $$("[data-pick]", tmap)) labels[b.closest("td").dataset.lane] = b.dataset.label;
   const bar = $("[data-tm-draft]", tmap);
 
+  // zoom (wheel, pinch, buttons) and pan (drag): native scrolling underneath, so the headers stay sticky
+  const view = $(".tm-scroll", tmap);
+  const table = $(".tm", view);
+  let z = 1;
+  const minZoom = () => Math.min(1, view.clientWidth / (view.scrollWidth / z), view.clientHeight / (view.scrollHeight / z));
+  const zoomTo = (nz, cx = view.clientWidth / 2, cy = view.clientHeight / 2) => {
+    nz = Math.max(minZoom(), Math.min(2.5, nz));
+    const px = (view.scrollLeft + cx) / z, py = (view.scrollTop + cy) / z;   // the point under the cursor stays put
+    z = nz;
+    table.style.zoom = z;
+    view.scrollLeft = px * z - cx;
+    view.scrollTop = py * z - cy;
+  };
+  const local = (x, y) => { const r = view.getBoundingClientRect(); return [x - r.left, y - r.top]; };
+  view.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    if (e.shiftKey) { view.scrollLeft += e.deltaY || e.deltaX; return; }
+    zoomTo(z * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), ...local(e.clientX, e.clientY));
+  }, { passive: false });
+  const zoomBox = $("[data-tm-zoom]", tmap);
+  zoomBox.hidden = false;
+  zoomBox.addEventListener("click", (e) => {
+    const how = e.target.closest("[data-zoom]")?.dataset.zoom;
+    if (how === "in") zoomTo(z * 1.25);
+    else if (how === "out") zoomTo(z / 1.25);
+    else if (how === "fit") { zoomTo(0); view.scrollLeft = 0; view.scrollTop = 0; }
+  });
+
+  const pointers = new Map();
+  let start = null, pinch = null, dragged = false;
+  const begin = () => {
+    const [p] = pointers.values();
+    start = p && { x: p.x, y: p.y, left: view.scrollLeft, top: view.scrollTop };
+  };
+  view.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (!pointers.size) dragged = false;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pinch = null;
+    begin();
+  });
+  view.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size >= 2) {
+      const [a, b] = pointers.values();
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (!pinch) pinch = { d, z };
+      dragged = true;
+      zoomTo(pinch.z * d / pinch.d, ...local((a.x + b.x) / 2, (a.y + b.y) / 2));
+      return;
+    }
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (!dragged && Math.hypot(dx, dy) < 6) return;             // still a tap
+    if (!dragged) { dragged = true; view.setPointerCapture(e.pointerId); view.classList.add("tm-grabbing"); }
+    view.scrollLeft = start.left - dx;
+    view.scrollTop = start.top - dy;
+  });
+  const end = (e) => {
+    pointers.delete(e.pointerId);
+    pinch = null;
+    begin();                                                    // a finger left of a pinch carries on panning
+    if (!pointers.size) view.classList.remove("tm-grabbing");
+  };
+  view.addEventListener("pointerup", end);
+  view.addEventListener("pointercancel", end);
+  view.addEventListener("click", (e) => {                       // a drag isn't a tap: don't move a night or open a show
+    if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; }
+  }, true);
+  view.addEventListener("dragstart", (e) => e.preventDefault());
+
   const paint = (row) => {
     const night = row.dataset.night;
     if (!night) return;                                   // the day you fly home: nothing to re-mark

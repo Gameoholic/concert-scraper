@@ -481,7 +481,15 @@ body.page-login { padding-bottom: 0; }
 .tripmap { padding: 14px 0 12px; display: flex; flex-direction: column; gap: 10px; }
 .tm-head { padding: 0 16px; display: flex; flex-direction: column; gap: 8px; }
 .tm-head p { margin: 0; line-height: 1.45; }
+.tm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .tm-legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tm-zoom { display: flex; align-items: center; gap: 4px; }
+.tm-zoom .icon-btn { width: 36px; height: 36px; border-radius: 10px; background: var(--fill); font-size: 20px; font-weight: 600; line-height: 1; }
+/* with JS the map is a canvas: wheel / pinch zooms, drag pans, no scrollbars */
+.js .tm-scroll { scrollbar-width: none; touch-action: none; cursor: grab; height: 72vh; }
+.js .tm-scroll::-webkit-scrollbar { display: none; }
+.js .tm-scroll.tm-grabbing, .js .tm-scroll.tm-grabbing * { cursor: grabbing; }
+.js .tm { user-select: none; -webkit-user-select: none; }
 .tm-key { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 7px; font-size: 12.5px; font-weight: 700;
   background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 3px 0 0 var(--accent); }
 .tm-scroll { overflow: auto; max-height: 72vh; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); overscroll-behavior: contain; }
